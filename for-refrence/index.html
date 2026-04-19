@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventory Replenishment System</title>
+    <meta name="description" content="Manage vendors, products, inventory, sales, and purchase orders.">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+    <div class="logo">IR</div>
+    <h1>Inventory Replenishment System</h1>
+</header>
+
+<nav>
+    <button data-screen="dashboard" class="nav-active" onclick="showScreen('dashboard')">📊 Dashboard</button>
+    <button data-screen="vendors" onclick="showScreen('vendors')">🏢 Vendors</button>
+    <button data-screen="products" onclick="showScreen('products')">📦 Products</button>
+    <button data-screen="inventory" onclick="showScreen('inventory')">🗄️ Inventory</button>
+    <button data-screen="sales" onclick="showScreen('sales')">💰 Sales</button>
+    <button data-screen="purchase_orders" onclick="showScreen('purchase_orders')">📋 Purchase Orders</button>
+</nav>
+
+<div class="container">
+
+    <!-- ========== DASHBOARD ========== -->
+    <div id="dashboard" class="screen active">
+        <div class="page-title"><span>📊</span> Dashboard</div>
+        <div class="stats-grid">
+            <div class="stat-card"><div class="label">Total Products</div><div class="value accent" id="stat-products">0</div></div>
+            <div class="stat-card"><div class="label">Low Stock</div><div class="value warning" id="stat-low">0</div></div>
+            <div class="stat-card"><div class="label">Out of Stock</div><div class="value danger" id="stat-critical">0</div></div>
+            <div class="stat-card"><div class="label">Pending Orders</div><div class="value accent" id="stat-orders">0</div></div>
+        </div>
+        <div class="table-section">
+            <div class="table-header">📋 Inventory Overview</div>
+            <table>
+                <thead><tr><th>Product</th><th>Category</th><th>Stock</th><th>Safety Stock</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody id="dash-inventory-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ========== VENDORS ========== -->
+    <div id="vendors" class="screen">
+        <div class="page-title"><span>🏢</span> Vendor Management</div>
+        <div class="form-section">
+            <h3>➕ Add Vendor</h3>
+            <form id="vendor-form" onsubmit="event.preventDefault(); addVendor();">
+                <div class="form-grid">
+                    <div class="form-group"><label>Vendor Name *</label><input name="vendor_name" required placeholder="e.g. TechParts Co."></div>
+                    <div class="form-group"><label>Contact Name</label><input name="contact_name" placeholder="e.g. John Smith"></div>
+                    <div class="form-group"><label>Phone</label><input name="phone" placeholder="e.g. 555-0101"></div>
+                    <div class="form-group"><label>Email</label><input name="email" type="email" placeholder="john@example.com"></div>
+                    <div class="form-group"><label>Lead Time (days)</label><input name="lead_time_days" type="number" min="0" placeholder="7"></div>
+                    <div class="form-group"><label>Address</label><textarea name="address" placeholder="123 Main St"></textarea></div>
+                </div>
+                <div class="form-actions"><button type="submit" class="btn btn-primary">💾 Save Vendor</button></div>
+            </form>
+        </div>
+        <div class="table-section">
+            <div class="table-header">📋 Vendor List</div>
+            <table>
+                <thead><tr><th>Name</th><th>Contact</th><th>Phone</th><th>Email</th><th>Lead Time</th><th>Actions</th></tr></thead>
+                <tbody id="vendors-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ========== PRODUCTS ========== -->
+    <div id="products" class="screen">
+        <div class="page-title"><span>📦</span> Product Management</div>
+        <div class="form-section">
+            <h3>➕ Add Product</h3>
+            <form id="product-form" onsubmit="event.preventDefault(); addProduct();">
+                <div class="form-grid">
+                    <div class="form-group"><label>Product Name *</label><input name="product_name" required placeholder="e.g. Laptop"></div>
+                    <div class="form-group"><label>Category</label><input name="category" placeholder="e.g. Electronics"></div>
+                    <div class="form-group"><label>Unit Price ($)</label><input name="unit_price" type="number" step="0.01" min="0" placeholder="99.99"></div>
+                    <div class="form-group"><label>Safety Stock</label><input name="safety_stock" type="number" min="0" placeholder="20"></div>
+                    <div class="form-group"><label>Vendor</label><select name="vendor_id" class="vendor-select"><option value="">Select Vendor</option></select></div>
+                </div>
+                <div class="form-actions"><button type="submit" class="btn btn-primary">💾 Save Product</button></div>
+            </form>
+        </div>
+        <div class="table-section">
+            <div class="table-header">📋 Product List</div>
+            <table>
+                <thead><tr><th>Name</th><th>Category</th><th>Price</th><th>Safety Stock</th><th>Vendor</th><th>Actions</th></tr></thead>
+                <tbody id="products-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ========== INVENTORY ========== -->
+    <div id="inventory" class="screen">
+        <div class="page-title"><span>🗄️</span> Inventory Management</div>
+        <div class="table-section">
+            <div class="table-header">📋 Stock Levels — Update stock directly</div>
+            <table>
+                <thead><tr><th>Product</th><th>Current Stock</th><th>Adjust</th></tr></thead>
+                <tbody id="inventory-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ========== SALES ========== -->
+    <div id="sales" class="screen">
+        <div class="page-title"><span>💰</span> Sales</div>
+        <div class="form-section">
+            <h3>➕ Record Sale</h3>
+            <div id="sale-items-container"></div>
+            <div class="form-actions">
+                <button type="button" class="btn btn-outline" onclick="addSaleItemRow()">+ Add Item</button>
+                <button type="button" class="btn btn-primary" onclick="submitSale()">💾 Submit Sale</button>
+            </div>
+        </div>
+        <div class="table-section">
+            <div class="table-header">📋 Sales History</div>
+            <table>
+                <thead><tr><th>Sale #</th><th>Date</th><th>Items</th><th>Total</th><th>Actions</th></tr></thead>
+                <tbody id="sales-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ========== PURCHASE ORDERS ========== -->
+    <div id="purchase_orders" class="screen">
+        <div class="page-title"><span>📋</span> Purchase Orders</div>
+        <div class="form-section">
+            <h3>➕ Create Purchase Order</h3>
+            <form id="po-form" onsubmit="event.preventDefault(); submitPO();">
+                <div class="form-grid">
+                    <div class="form-group"><label>Vendor *</label><select id="po-vendor" class="vendor-select" required><option value="">Select Vendor</option></select></div>
+                    <div class="form-group"><label>Expected Delivery</label><input id="po-exp-date" type="date"></div>
+                </div>
+                <div id="po-items-container" style="margin-top:14px"></div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-outline" onclick="addPoItemRow()">+ Add Item</button>
+                    <button type="submit" class="btn btn-primary">💾 Submit PO</button>
+                </div>
+            </form>
+        </div>
+        <div class="table-section">
+            <div class="table-header">📋 Order History</div>
+            <table>
+                <thead><tr><th>PO #</th><th>Vendor</th><th>Date</th><th>Items</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody id="po-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
